@@ -1,4 +1,4 @@
-use std::fs;
+use std::{collections::HashMap, fs};
 
 struct WayPoints {
     wp: Vec<char>,
@@ -20,10 +20,9 @@ impl WayPoints {
     }
 
     fn new(input: String, start: char) -> WayPoints {
-        let mut count = input.chars().count();
         WayPoints {
             wp: input.chars().collect(),
-            pos: WayPoints::find_next(&input.chars().collect(), &mut count, start),
+            pos: input.chars().position(|c| c == start).expect("error"),
         }
     }
 
@@ -37,10 +36,47 @@ impl WayPoints {
     }
 }
 
+fn rearrange_program(mut way_points: String, input: String, start: char) -> String {
+    let mut result = String::new();
+    let mut map: HashMap<char, i32> = HashMap::new();
+    for c in input.chars() {
+        map.entry(c)
+            .and_modify(|counter| *counter += 1)
+            .or_insert(1);
+    }
+
+    let mut current = start;
+    let mut index = way_points.find(start).expect("error");
+    loop {
+        if map.contains_key(&current) {
+            for _ in 0..*map.get(&current).expect("error") {
+                result.push(current);
+            }
+        }
+        way_points.remove(index);
+        if way_points.is_empty() {
+            break;
+        }
+        index = (index + way_points.len() - 1) % way_points.len();
+        current = way_points.chars().nth(index).expect("error");
+    }
+
+    result
+}
+
 fn main() {
     let input = fs::read_to_string("input.txt").unwrap().trim().to_string();
     let wps = "roygbv".to_string();
-    let mut way_points = WayPoints::new(wps, 'r');
-    let result = way_points.walk(input);
-    println!("{}", result);
+    {
+        let mut way_points = WayPoints::new(wps.clone(), 'r');
+        let result = way_points.walk(input.clone());
+        println!("{}", result);
+    }
+
+    {
+        let mut way_points = WayPoints::new(wps.clone(), 'r');
+        let program = rearrange_program(wps, input.clone(), 'r');
+        let result = way_points.walk(program);
+        println!("{}", result);
+    }
 }
